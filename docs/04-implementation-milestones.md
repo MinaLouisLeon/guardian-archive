@@ -72,10 +72,10 @@ guardian-archive/
 6. صفحة تجريبية تعرض الـ GLB التجريبي بـ R3F.
 
 **تمام لما:**
-- [ ] `pnpm dev` شغال، والصفحة التجريبية بتعرض المشهد.
-- [ ] Claude Code يقدر يكلم Blender ويلتقط screenshot.
-- [ ] أمر واحد يشغّل Blender في الخلفية ويطلّع GLB في `public/scenes/`.
-- [ ] أفاتار Sidekick بيظهر على الصفحة بـ `dir="rtl"` وفقاعة عربي.
+- [x] `pnpm dev` شغال، والصفحة التجريبية بتعرض المشهد.
+- [x] Claude Code يقدر يكلم Blender ويلتقط screenshot.
+- [x] أمر واحد يشغّل Blender في الخلفية ويطلّع GLB في `public/scenes/`.
+- [x] أفاتار Sidekick بيظهر على الصفحة بـ `dir="rtl"` وفقاعة عربي.
 
 ---
 
