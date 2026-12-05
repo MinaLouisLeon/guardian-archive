@@ -21,13 +21,16 @@ Interactive, branching storytelling website about the memory of Alexandria. A gu
 ## Architecture rules
 
 1. Three layers: engine (`src/engine`), memory template (`src/memories`), content (`content/`).
-2. A memory never imports from or knows about another memory. It only returns a result: `{ memoryId, outcome: "saved" | "lost", trace?: 1 | 2 | 3 | 4 }`.
+2. A memory never imports from or knows about another memory. It only returns a result: `{ memoryId, choice: "a" | "b" | "c", outcome: "saved" | "lost", trace?: 1 | 2 | 3 | 4 }`. `choice` is required because links 3→4, 10→5, 12→11 depend on card ب; outcome, trace and unlocks per choice live in `graph.json` and the engine checks the result against it.
 3. All links, plants, traces and ending rules live in `content/graph.json`, never in component code.
 4. Every memory is a copy of `content/memories/_template/` with `memory.json` + `script.ar.ts`.
 5. Every memory must be playable alone from `/debug`.
 6. All user-facing text is Arabic (Egyptian colloquial for the guardian), RTL, and always shown as text even when audio plays.
 
 ## Blender rules
+
+- **One step at a time, with approval:** build Blender work as a sequence of small steps (one model, one station, one export). Before starting each step, describe it and wait for the owner's approval. Never start the next step without a yes.
+- **Every implementation ships a `.blend` file:** each finished step saves a `.blend` file the owner can open in Blender to check it. The model, character or scene must be loaded in the open Blender session (through the Blender MCP server) so the owner can see it directly, and the `bpy` script in `blender/scenes/` must rebuild the same result.
 
 - Units: 1 unit = 1 meter. Y-up on export (glTF default).
 - Shared lighting, materials and export helpers live in `blender/lib/` — reuse them, do not redefine per scene.

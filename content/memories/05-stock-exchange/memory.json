@@ -1,0 +1,45 @@
+{
+  "id": 5,
+  "slug": "stock-exchange",
+  "title": "مبنى البورصة",
+  "kind": "place",
+  "scene": null,
+  "stations": [
+    {
+      "seat": "seat_01",
+      "line": "m05.station.1",
+      "caption": "[نص مؤقت] مبنى البورصة، المحطة الأولى."
+    },
+    {
+      "seat": "seat_02",
+      "line": "m05.station.2",
+      "caption": "[نص مؤقت] مبنى البورصة، المحطة التانية."
+    },
+    {
+      "seat": "seat_03",
+      "line": "m05.station.3",
+      "caption": "[نص مؤقت] مبنى البورصة، المحطة التالتة."
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "hotspot_1",
+      "station": 2,
+      "text": "[نص مؤقت] معلومة قصيرة عن مبنى البورصة."
+    }
+  ],
+  "choices": [
+    {
+      "id": "a",
+      "label": "اتخيل المكان زمان"
+    },
+    {
+      "id": "b",
+      "label": "دوّر على اسم كفافيس"
+    },
+    {
+      "id": "c",
+      "label": "عدّي الميدان"
+    }
+  ]
+}
