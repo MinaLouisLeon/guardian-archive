@@ -13,6 +13,7 @@ export const guardianSeats = {
   // for the client demo, in the guardian's voice (docs/03: Alexandrian colloquial, short, mysterious,
   // spoken to the visitor). Facts only from docs/03 (Collège Saint Marc). Years are written as they are
   // said («سنة تمانية وعشرين»), so the voice reads them the way the bubble shows them.
+  // Not played for now (the dome page starts at dome.descent); kept with its recording for later use.
   "intro.dome": {
     flow: false,
     say: { id: "intro.dome", text: "الليل نزل على الشاطبي… والمدينة نامت. بس أنا لسه صاحي. انزل معايا، بالراحة." },
@@ -28,6 +29,13 @@ export const guardianSeats = {
     flow: false,
     say: { id: "dome.window", text: "الناس فاكرة القبة دي كنيسة المدرسة وبس… بص من الشباك. فيه حاجات محدش شافها." },
   },
+  "dome.enter": {
+    flow: false,
+    say: {
+      id: "dome.enter",
+      text: "تعالى ندخل القبة. من برّه الناس شايفاها كنيسة… بس من جوّه، فيها حكاية تانية خالص.",
+    },
+  },
   "intro.museum": {
     flow: false,
     say: {
@@ -39,6 +47,14 @@ export const guardianSeats = {
     flow: false,
     watch: "[data-relic-hint]",
     say: { id: "dome.relic", text: "واحد بس فيهم بيلمع. اللي بيلمع… مستني حد يلمسه." },
+  },
+  // After the relic is pressed: the room shakes, the lights flicker, the crack lights up.
+  "dome.search": {
+    flow: false,
+    say: {
+      id: "dome.search",
+      text: "حسّيت؟ القبة صحيت. فيه باب مستخبي في الأوضة دي… دوّر عليه. بص على الحيطة اللي بتنوّر.",
+    },
   },
   "intro.door": {
     flow: false,
