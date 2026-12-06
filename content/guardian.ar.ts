@@ -3,21 +3,46 @@ import type { SeatEntry } from "@mihawk-solutions/sidekick-react";
 const TEMP = "[نص مؤقت]";
 
 // The guardian's lines outside any single memory: archive, unlocks, endings. Placeholders until M2/M5.
-// Everything is `flow: false`: the app plays a seat with goTo(). The `if.custom` names are defined in
-// src/engine/conditions.ts and read the live game state.
+// Everything is `flow: false`: the app plays a seat with goTo(), and the guardian flies to the
+// <SidekickAnchor> of the same id when the page has one (otherwise it stays at its perch). On the dome
+// page the stations change with the scroll, so the guardian travels as the visitor scrolls. The
+// `if.custom` names are defined in src/engine/conditions.ts.
 export const guardianSeats = {
   // Intro (M2): dome → relic → secret door → meeting → city window.
+  // The dome page, one seat per camera station, in scroll order (DomeScreen's DOME_SEATS). Final text
+  // for the client demo, in the guardian's voice (docs/03: Alexandrian colloquial, short, mysterious,
+  // spoken to the visitor). Facts only from docs/03 (Collège Saint Marc). Years are written as they are
+  // said («سنة تمانية وعشرين»), so the voice reads them the way the bubble shows them.
   "intro.dome": {
     flow: false,
-    say: { id: "intro.dome", text: `${TEMP} الليل نزل على الشاطبي، والقبة ساكتة.` },
+    say: { id: "intro.dome", text: "الليل نزل على الشاطبي… والمدينة نامت. بس أنا لسه صاحي. انزل معايا، بالراحة." },
+  },
+  "dome.descent": {
+    flow: false,
+    say: {
+      id: "dome.descent",
+      text: "دي كلية سان مارك. الملك فؤاد فتحها سنة تمانية وعشرين، وكانت ساعتها أكبر مدرسة في الشرق الأوسط.",
+    },
+  },
+  "dome.window": {
+    flow: false,
+    say: { id: "dome.window", text: "الناس فاكرة القبة دي كنيسة المدرسة وبس… بص من الشباك. فيه حاجات محدش شافها." },
   },
   "intro.museum": {
     flow: false,
-    say: { id: "intro.museum", text: `${TEMP} آثار لقوها وهما بيبنوا المدرسة. واحد منهم بيلمع.` },
+    say: {
+      id: "intro.museum",
+      text: "الآثار دي طلعت من الأرض وهما بيبنوا المدرسة. المقابر جنبنا على طول… والأرض هنا ما بتنساش.",
+    },
+  },
+  "dome.relic": {
+    flow: false,
+    watch: "[data-relic-hint]",
+    say: { id: "dome.relic", text: "واحد بس فيهم بيلمع. اللي بيلمع… مستني حد يلمسه." },
   },
   "intro.door": {
     flow: false,
-    say: { id: "intro.door", text: `${TEMP} الحاجات اللي بتلمع بتكشف حاجات.` },
+    say: { id: "intro.door", text: "شفت؟ الحاجات اللي بتلمع بتكشف حاجات. ورا الحيطة دي فيه أوضة… محدش يعرف إنها موجودة." },
   },
   "meet.1": {
     flow: false,

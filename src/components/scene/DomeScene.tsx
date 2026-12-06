@@ -1,93 +1,191 @@
 "use client";
 
+import { Suspense, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useMemo } from "react";
-import { Vector3 } from "three";
+import { useGLTF } from "@react-three/drei";
+import { Color, Light, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from "three";
+import { CUT_SEGMENT, DOME_PATH, DOOR_SEAT, stationAt } from "./domePath";
 
-type Props = {
-  /** 0 = high above Shatby, 1 = inside the museum room facing the wall. */
-  progress: number;
-  /** The glowing relic was pressed: a crack opens in the wall. */
-  cracked: boolean;
-  onRelic: () => void;
-};
+const SRC = "/scenes/dome.glb";
+const DRACO_PATH = "/draco/";
+const DOOR_OPEN = (70 * Math.PI) / 180; // the secret door swings about its hinge (glTF +Y)
+const SNAP_DISTANCE = 20; // farther than this, jump instead of flying
 
-function Rig({ progress }: { progress: number }) {
-  const pos = useMemo(() => new Vector3(), []);
-  const look = useMemo(() => new Vector3(), []);
-  useFrame((state, dt) => {
-    // Descend from above the dome (p 0 → 0.5), then move into the room (p 0.5 → 1).
-    const p = progress;
-    if (p < 0.5) pos.set(0, 30 - p * 2 * 22, 24 - p * 2 * 8);
-    else pos.set(0, 8 - (p - 0.5) * 2 * 6.5, 16 - (p - 0.5) * 2 * 10);
-    look.set(0, p < 0.5 ? 6 : 1.5, 0);
-    state.camera.position.lerp(pos, Math.min(1, dt * 3));
-    state.camera.lookAt(look);
-  });
-  return null;
+type Rgb = [number, number, number];
+type SceneExtras = { fog_color?: Rgb; fog_near?: number; fog_far?: number; background?: Rgb };
+type Pose = { position: Vector3; quaternion: Quaternion };
+/** Something that glows, with its full strength, so it can be faded and restored. */
+type Glow = { set: (k: number) => void };
+
+/** The crack's glowing materials and its light (both halves), each scaled from its exported strength. */
+function crackGlows(roots: (Object3D | null)[]): Glow[] {
+  const glows: Glow[] = [];
+  const seen = new Set<object>();
+  for (const root of roots) {
+    root?.traverse((node) => {
+      if (node instanceof Light && !seen.has(node)) {
+        seen.add(node);
+        const base = node.intensity;
+        glows.push({ set: (k) => (node.intensity = base * k) });
+      }
+      if (node instanceof Mesh) {
+        for (const mat of [node.material].flat()) {
+          // Only materials that really glow (plaster and wood are shared with the walls and stay as they are).
+          if (mat instanceof MeshStandardMaterial && mat.emissive.getHex() !== 0 && !seen.has(mat)) {
+            seen.add(mat);
+            const base = mat.emissiveIntensity;
+            glows.push({ set: (k) => (mat.emissiveIntensity = base * k) });
+          }
+        }
+      }
+    });
+  }
+  return glows;
 }
 
-/** M2 placeholder for the Blender dome scene: a dome, a museum room, a glowing relic, a secret door. */
-export default function DomeScene({ progress, cracked, onRelic }: Props) {
+export type DomeSceneProps = {
+  /** 0..1 along the camera path (see domePath.ts). */
+  progress: number;
+  /** The camera is in the room and the relic can be pressed. */
+  relicActive: boolean;
+  /** The relic was pressed: the crack shows and the camera turns to the secret door. */
+  cracked: boolean;
+  /** The visitor goes through: the secret door swings open. */
+  opening: boolean;
+  /** Reduced motion: snap between stations and open the door at once. */
+  calm: boolean;
+  onRelic: () => void;
+  onDoor: () => void;
+};
+
+function pose(root: Object3D, name: string): Pose {
+  const node = root.getObjectByName(name);
+  if (!node) throw new Error(`dome.glb has no node "${name}"`);
+  return { position: node.getWorldPosition(new Vector3()), quaternion: node.getWorldQuaternion(new Quaternion()) };
+}
+
+/** An invisible, generous click target (the relic sits behind case glass and is small). */
+function HitTarget({ position, size, onPress }: { position: Vector3; size: number; onPress: () => void }) {
   return (
-    <Canvas dpr={[1, 2]} camera={{ fov: 45, position: [0, 30, 24] }}>
-      <color attach="background" args={["#05070d"]} />
-      <fog attach="fog" args={["#05070d", 20, 70]} />
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[-8, 20, 6]} intensity={1.2} color="#9db7ff" />
-      <pointLight position={[0, 3, 3]} intensity={30} color="#ffcf8a" />
-      <Rig progress={progress} />
+    <mesh
+      position={position}
+      onClick={(e) => {
+        e.stopPropagation();
+        onPress();
+      }}
+      onPointerOver={() => (document.body.style.cursor = "pointer")}
+      onPointerOut={() => (document.body.style.cursor = "")}
+    >
+      <sphereGeometry args={[size, 16, 12]} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+    </mesh>
+  );
+}
 
-      {/* Street and a few warm lights. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[120, 120]} />
-        <meshStandardMaterial color="#0d1018" />
-      </mesh>
-      {[-14, -7, 7, 14].map((x) => (
-        <mesh key={x} position={[x, 0.5, 14]}>
-          <boxGeometry args={[0.3, 1, 0.3]} />
-          <meshStandardMaterial color="#ffcf8a" emissive="#ffb347" emissiveIntensity={1.5} />
-        </mesh>
-      ))}
+function DomeModel({ progress, relicActive, cracked, opening, calm, onRelic, onDoor }: DomeSceneProps) {
+  const gltf = useGLTF(SRC, DRACO_PATH);
+  const extras = gltf.scene.userData as SceneExtras;
 
-      {/* The dome on a drum. */}
-      <mesh position={[0, 3, 0]}>
-        <cylinderGeometry args={[7, 7, 6, 32]} />
-        <meshStandardMaterial color="#8d8576" />
-      </mesh>
-      <mesh position={[0, 6, 0]}>
-        <sphereGeometry args={[7, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color="#a39b88" />
-      </mesh>
+  // Read-only lookups; the scene graph is only changed inside useFrame below.
+  const marks = useMemo(
+    () => ({
+      path: DOME_PATH.map((name) => pose(gltf.scene, name)),
+      door: pose(gltf.scene, DOOR_SEAT),
+      relic: pose(gltf.scene, "hotspot_relic").position,
+      secretDoor: pose(gltf.scene, "hotspot_secret_door").position,
+    }),
+    [gltf],
+  );
+  const scratch = useMemo(() => ({ position: new Vector3(), quaternion: new Quaternion() }), []);
+  const live = useRef<{
+    crack: Object3D | null;
+    crackDoor: Object3D | null;
+    glows: Glow[];
+    door: Object3D | null;
+    placed: boolean;
+    inside: boolean;
+  }>({
+    crack: null,
+    crackDoor: null,
+    glows: [],
+    door: null,
+    placed: false,
+    inside: false,
+  });
 
-      {/* Museum room, in front of the dome: cases, one relic glowing, a wall that cracks. */}
-      <group position={[0, 0, 4]}>
-        <mesh position={[0, 1.5, -2.5]}>
-          <boxGeometry args={[9, 3, 0.3]} />
-          <meshStandardMaterial color="#5a5448" />
-        </mesh>
-        {[-3, 0, 3].map((x) => (
-          <mesh key={x} position={[x, 0.5, -1]}>
-            <boxGeometry args={[1.4, 1, 0.8]} />
-            <meshStandardMaterial color="#2a2f3a" />
-          </mesh>
-        ))}
-        <mesh
-          position={[3, 1.3, -1]}
-          onClick={onRelic}
-          onPointerOver={() => (document.body.style.cursor = "pointer")}
-          onPointerOut={() => (document.body.style.cursor = "")}
-        >
-          <boxGeometry args={[0.4, 0.4, 0.4]} />
-          <meshStandardMaterial color="#ffe9a8" emissive="#ffcc55" emissiveIntensity={1.4} />
-        </mesh>
-        {cracked && (
-          <mesh position={[-1.5, 1.2, -2.3]}>
-            <boxGeometry args={[0.35, 2.4, 0.12]} />
-            <meshStandardMaterial color="#ffe9a8" emissive="#ffcc55" emissiveIntensity={2} />
-          </mesh>
-        )}
-      </group>
+  useFrame((state, dt) => {
+    const objs = live.current;
+    if (!objs.crack) {
+      objs.crack = state.scene.getObjectByName("secret_crack") ?? null;
+      // The door's half of the crack is a child of the door, so it swings open with it.
+      objs.crackDoor = state.scene.getObjectByName("secret_crack_door") ?? null;
+      objs.door = state.scene.getObjectByName("secret_door") ?? null;
+      objs.glows = crackGlows([objs.crack, objs.crackDoor]);
+    }
+
+    // Camera: along the path, or facing the secret door once the relic is pressed.
+    let target: Pose;
+    let inside = true;
+    if (cracked) target = marks.door;
+    else {
+      const s = stationAt(progress, calm);
+      inside = s.from > CUT_SEGMENT;
+      const a = marks.path[s.from];
+      const b = marks.path[s.to];
+      scratch.position.copy(a.position).lerp(b.position, s.t);
+      scratch.quaternion.copy(a.quaternion).slerp(b.quaternion, s.t);
+      target = scratch;
+    }
+    const cam = state.camera;
+    // Crossing the dome's wall (either way) is a jump, never a flight through the stone.
+    const crossed = inside !== objs.inside;
+    objs.inside = inside;
+    if (!objs.placed || calm || crossed || cam.position.distanceTo(target.position) > SNAP_DISTANCE) {
+      cam.position.copy(target.position);
+      cam.quaternion.copy(target.quaternion);
+      objs.placed = true;
+    } else {
+      const k = 1 - Math.exp(-dt * 4);
+      cam.position.lerp(target.position, k);
+      cam.quaternion.slerp(target.quaternion, k);
+    }
+
+    // The crack shows only after the relic; the door swings open when the visitor goes through.
+    if (objs.crack) objs.crack.visible = cracked;
+    if (objs.crackDoor) objs.crackDoor.visible = cracked;
+    if (objs.door) {
+      const goal = opening ? DOOR_OPEN : 0;
+      objs.door.rotation.y = calm ? goal : objs.door.rotation.y + (goal - objs.door.rotation.y) * (1 - Math.exp(-dt * 3));
+      // The crack's light came from behind the door: it fades as the door swings, gone once it is open.
+      const glow = 1 - Math.min(1, Math.max(0, objs.door.rotation.y / DOOR_OPEN));
+      for (const g of objs.glows) g.set(glow);
+    }
+  });
+
+  return (
+    <>
+      {extras.background && <color attach="background" args={extras.background} />}
+      {extras.fog_color && (
+        <fog attach="fog" args={[new Color(...extras.fog_color), extras.fog_near ?? 60, extras.fog_far ?? 380]} />
+      )}
+      {/* Stands in for Blender's night-sky world light, which glTF does not carry. */}
+      <hemisphereLight args={["#3a4766", "#0b0d12", 0.9]} />
+      <primitive object={gltf.scene} />
+      {relicActive && !cracked && <HitTarget position={marks.relic} size={0.45} onPress={onRelic} />}
+      {cracked && !opening && <HitTarget position={marks.secretDoor} size={0.9} onPress={onDoor} />}
+    </>
+  );
+}
+
+/** The Saint Marc dome and the museum room under it (blender/scenes/dome.py → public/scenes/dome.glb). */
+export default function DomeScene(props: DomeSceneProps) {
+  return (
+    <Canvas dpr={[1, 2]} camera={{ fov: 50, near: 0.1, far: 1000 }}>
+      <Suspense fallback={null}>
+        <DomeModel {...props} />
+      </Suspense>
     </Canvas>
   );
 }
+
+useGLTF.preload(SRC, DRACO_PATH);

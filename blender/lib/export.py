@@ -21,8 +21,9 @@ def count_triangles(scene: bpy.types.Scene) -> int:
     return total
 
 
-def export_glb(path: str) -> dict:
-    """Export the whole scene to a Draco-compressed, Y-up GLB and report its budget."""
+def export_glb(path: str, **options) -> dict:
+    """Export the whole scene to a Draco-compressed, Y-up GLB and report its budget. `options` are extra
+    glTF exporter settings (e.g. animation settings for an animated character)."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     scene = bpy.context.scene
     triangles = count_triangles(scene)
@@ -41,6 +42,7 @@ def export_glb(path: str) -> dict:
         export_image_format="WEBP",
         export_draco_mesh_compression_enable=True,
         export_draco_mesh_compression_level=6,
+        **options,
     )
 
     size = os.path.getsize(path)

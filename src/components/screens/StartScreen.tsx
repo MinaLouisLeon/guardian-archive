@@ -5,6 +5,7 @@ import { useSidekick } from "@mihawk-solutions/sidekick-react";
 import { useGameStore } from "@/engine/store";
 import { useGame } from "@/engine/useGame";
 import { useTypewriter } from "./useTypewriter";
+import { DEMO } from "@/demo";
 
 const SENTENCE = "في المدينة دي، فيه حد فاكر كل حاجة.";
 
@@ -20,7 +21,8 @@ export default function StartScreen() {
 
   if (!ready) return <main className="flex-1 bg-black" aria-busy="true" />;
 
-  const inProgress = game.started && game.visitOrder.length > 0;
+  // In the client demo the archive is hidden, so there is nothing to continue: always a fresh start.
+  const inProgress = !DEMO && game.started && game.visitOrder.length > 0;
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-8 bg-black p-8 text-center">

@@ -2,6 +2,14 @@
 
 Interactive, branching storytelling website about the memory of Alexandria. A guardian living in a secret room in the dome of Collège Saint Marc (Shatby) guides the visitor through 12 memories; choices decide what is saved and what is lost.
 
+## Working rule: ask before every step
+
+Before starting any step of any task (code, content, Blender, voice, setup), describe the step and wait for the owner's yes. Approval of a plan is not approval of its later steps: after each step, report what was done and ask before the next one.
+
+## Voices
+
+The guardian speaks with the owner's own custom voice on ElevenLabs (the owner's ElevenLabs account, key `ELEVENLABS_API_KEY` in `.env`). Every other character voice will also be a custom voice the owner creates. Never pick or generate a stock/library voice.
+
 ## Read first
 
 - `docs/01-original-story.md` — the original story and fixed decisions.
