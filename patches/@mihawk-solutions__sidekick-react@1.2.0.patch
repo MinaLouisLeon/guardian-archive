@@ -1,0 +1,44 @@
+diff --git a/dist/provider.d.ts b/dist/provider.d.ts
+index d7f4f224c907b06e7e6f0bb3f94ad636b93adb4e..b9b2e95a35ee05c968cc9a20c6e83ff7661fa7f0 100644
+--- a/dist/provider.d.ts
++++ b/dist/provider.d.ts
+@@ -1,5 +1,5 @@
+ 
+-import { Manifest, Script, ScrollSource } from "@mihawk-solutions/sidekick";
++import { Manifest, Script, ScrollSource, SpringConfig } from "@mihawk-solutions/sidekick";
+ import { ReactNode } from "react";
+ import { BubbleRenderProps, ClassNames } from "./context.js";
+ import { Labels } from "./labels.js";
+@@ -24,6 +24,11 @@ export type SidekickProviderProps = {
+    * turns it off. Read when the engine is created.
+    */
+   replayWindowMs?: number;
++  /**
++   * The travel spring (passed to the engine's `spring` option): lower stiffness, slower flights.
++   * Default stiffness 170, mass 1, critically damped. Read when the engine is created.
++   */
++  spring?: Partial<SpringConfig>;
+   /** The current path, from whatever router the app uses. */
+   route?: string;
+   dir?: "ltr" | "rtl";
+diff --git a/dist/provider.js b/dist/provider.js
+index 5c4e5cc3d968954a97cb1e301a6320f8bb2d9c21..9aa4f6c51ec7badd9d11246004228d31aa99ac84 100644
+--- a/dist/provider.js
++++ b/dist/provider.js
+@@ -16,7 +16,7 @@ import { jsx, jsxs } from "react/jsx-runtime";
+ * browser API during render: the engine is created in an effect.
+ */
+ function SidekickProvider(props) {
+-	const { script, voice, defaultVoice, replayWindowMs, route, dir = "ltr", scroll, conditions, storageKey, reducedMotion = "auto", discoverSeats = true, labels, size, classNames, renderBubble, liveRegion = true, children } = props;
++	const { script, voice, defaultVoice, replayWindowMs, spring, route, dir = "ltr", scroll, conditions, storageKey, reducedMotion = "auto", discoverSeats = true, labels, size, classNames, renderBubble, liveRegion = true, children } = props;
+ 	const [controller] = useState(() => new Controller());
+ 	const sizeRef = useRef(size ?? 96);
+ 	const latest = useRef({
+@@ -51,6 +51,7 @@ function SidekickProvider(props) {
+ 			storageKey,
+ 			reducedMotion: current.reducedMotion,
+ 			size: () => sizeRef.current,
++			spring,
+ 			env: { safeArea: probe.read }
+ 		});
+ 		controller.attach(engine);

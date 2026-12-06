@@ -171,6 +171,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@mihawk-solutions/sidekick-react@1.2.0': 19d3291a499d813d6bc7b3a10261e67e255aba7d7399482895819a5a8d6b25be
+
 importers:
 
   .:
@@ -180,7 +183,7 @@ importers:
         version: 1.2.0(@react-three/drei@10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@types/react@19.3.3)(@types/three@0.187.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react@19.3.1)(three@0.187.0)
       '@mihawk-solutions/sidekick-react':
         specifier: ^1.2.0
-        version: 1.2.0(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+        version: 1.2.0(patch_hash=19d3291a499d813d6bc7b3a10261e67e255aba7d7399482895819a5a8d6b25be)(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       '@mihawk-solutions/sidekick-voice':
         specifier: ^1.2.0
         version: 1.2.0
@@ -3167,7 +3170,7 @@ snapshots:
       react: 19.3.1
       three: 0.187.0
 
-  '@mihawk-solutions/sidekick-react@1.2.0(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)':
+  '@mihawk-solutions/sidekick-react@1.2.0(patch_hash=19d3291a499d813d6bc7b3a10261e67e255aba7d7399482895819a5a8d6b25be)(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)':
     dependencies:
       '@mihawk-solutions/sidekick': 1.2.0
       '@react-three/fiber': 9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)

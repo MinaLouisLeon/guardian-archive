@@ -11,7 +11,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "scenes": "node scripts/export-scenes.mjs",
-    "postinstall": "node scripts/copy-draco.mjs"
+    "postinstall": "node scripts/copy-draco.mjs",
+    "voice:generate": "node --experimental-strip-types scripts/voice-generate.ts",
+    "voice:build": "sidekick-voice build --locale ar",
+    "voice:check": "sidekick-voice check --locale ar"
   },
   "dependencies": {
     "@mihawk-solutions/sidekick-avatars": "^1.2.0",

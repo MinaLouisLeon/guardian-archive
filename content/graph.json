@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "initialOpen": [1],
+  "departAfter": 6,
+  "totalMemories": 12,
+  "maxPlants": 3,
+  "endings": [
+    { "id": "erased", "minSaved": 0, "maxSaved": 4 },
+    { "id": "holed", "minSaved": 5, "maxSaved": 8 },
+    { "id": "hesitant", "minSaved": 9, "maxSaved": 11 },
+    { "id": "lastFolder", "minSaved": 12, "maxSaved": 12 }
+  ],
+  "secret": {
+    "requiredTraces": [1, 2, 3, 4],
+    "appearsOnMemory": 2
+  },
+  "memories": {
+    "1": {
+      "slug": "shatby", "kind": "place", "plant": true, "alwaysUnlocks": [2, 3, 12],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "lost" },
+        "c": { "outcome": "saved", "trace": 1 }
+      }
+    },
+    "2": {
+      "slug": "bayram-theatre", "kind": "place", "plant": false, "alwaysUnlocks": [7],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved", "trace": 2, "unlocks": [8] },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "3": {
+      "slug": "mahmoudiya", "kind": "place", "plant": false, "alwaysUnlocks": [10],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved", "unlocks": [4] },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "4": {
+      "slug": "villa-ajion", "kind": "place", "plant": false, "alwaysUnlocks": [5],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved" },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "5": {
+      "slug": "stock-exchange", "kind": "place", "plant": false, "alwaysUnlocks": [],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved" },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "6": {
+      "slug": "sunken-harbour", "kind": "place", "plant": true, "alwaysUnlocks": [],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved" },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "7": {
+      "slug": "bayram", "kind": "person", "plant": false, "alwaysUnlocks": [8],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved", "trace": 3 },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "8": {
+      "slug": "sayed-darwish", "kind": "person", "plant": false, "alwaysUnlocks": [11],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved", "trace": 4 },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "9": {
+      "slug": "cavafy", "kind": "person", "plant": false, "alwaysUnlocks": [5],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved" },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "10": {
+      "slug": "amm-saber", "kind": "person", "plant": false, "alwaysUnlocks": [9],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved", "unlocks": [5] },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "11": {
+      "slug": "city-of-all", "kind": "feeling", "plant": false, "alwaysUnlocks": [9],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved" },
+        "c": { "outcome": "lost" }
+      }
+    },
+    "12": {
+      "slug": "corniche-tram", "kind": "feeling", "plant": true, "alwaysUnlocks": [6],
+      "choices": {
+        "a": { "outcome": "saved" },
+        "b": { "outcome": "saved", "unlocks": [11] },
+        "c": { "outcome": "lost" }
+      }
+    }
+  }
+}

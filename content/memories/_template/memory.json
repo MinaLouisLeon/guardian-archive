@@ -1,0 +1,45 @@
+{
+  "id": 0,
+  "slug": "template",
+  "title": "عنوان الذكرى",
+  "kind": "place",
+  "scene": null,
+  "stations": [
+    {
+      "seat": "seat_01",
+      "line": "m00.station.1",
+      "caption": "[نص مؤقت] عنوان الذكرى، المحطة الأولى."
+    },
+    {
+      "seat": "seat_02",
+      "line": "m00.station.2",
+      "caption": "[نص مؤقت] عنوان الذكرى، المحطة التانية."
+    },
+    {
+      "seat": "seat_03",
+      "line": "m00.station.3",
+      "caption": "[نص مؤقت] عنوان الذكرى، المحطة التالتة."
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "hotspot_1",
+      "station": 2,
+      "text": "[نص مؤقت] معلومة قصيرة عن عنوان الذكرى."
+    }
+  ],
+  "choices": [
+    {
+      "id": "a",
+      "label": "كارت أ"
+    },
+    {
+      "id": "b",
+      "label": "كارت ب"
+    },
+    {
+      "id": "c",
+      "label": "كارت ج"
+    }
+  ]
+}

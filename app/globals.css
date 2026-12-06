@@ -16,3 +16,27 @@ body {
   color: var(--foreground);
   font-family: var(--font-arabic), sans-serif;
 }
+
+/* The guardian: a detailed, dark figure that needs room to read (Sidekick's default is 96px, 72px on
+   phones). Sidekick's own rules use :where(), so these win. */
+[data-sidekick-root],
+[data-sidekick-seat],
+[data-sidekick-floating] {
+  --sidekick-size: 176px;
+}
+@media (max-width: 639.98px) {
+  [data-sidekick-root],
+  [data-sidekick-seat],
+  [data-sidekick-floating] {
+    --sidekick-size: 120px;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fade-in { animation: fade-in 400ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .fade-in { animation: none; }
+}
