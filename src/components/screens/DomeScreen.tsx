@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useSidekick } from "@mihawk-solutions/sidekick-react";
 import GuardianSpot from "@/components/guardian/GuardianSpot";
 import LazyDomeScene from "@/components/scene/LazyDomeScene";
 import { DOME_PATH, cutFade, inRoom } from "@/components/scene/domePath";
+import { WAKE_CALM_MS, WAKE_MS } from "@/components/scene/wake";
 import { useIntroFlight, type LinePhase } from "./useIntroFlight";
 import RotatePhoneIcon from "./RotatePhoneIcon";
 import { usePortraitPhone, useTouchScreen } from "./usePortraitPhone";
@@ -23,9 +24,10 @@ const ROOM_STATION = 3;
 // the front window, inside the museum room. Fixed spots on the screen, like the 3D picture they sit on; the
 // guardian flies to the next one with the camera. Physical left/right: the picture does not mirror in RTL.
 const DOME_SEATS: { id: string; at: CSSProperties }[] = [
-  { id: "intro.dome", at: { right: "7%", top: "13%" } },
-  { id: "dome.descent", at: { left: "9%", top: "24%" } },
-  { id: "dome.window", at: { right: "15%", top: "30%" } },
+  // intro.dome is kept in the script (with its recording) but not played for now.
+  { id: "dome.descent", at: { right: "7%", top: "13%" } },
+  { id: "dome.window", at: { left: "9%", top: "24%" } },
+  { id: "dome.enter", at: { right: "15%", top: "30%" } },
   // max(): on a short screen (a phone on its side) the bubble needs room above the guardian.
   { id: "intro.museum", at: { left: "13%", top: "max(20%, 6.5rem)" } },
 ];
@@ -34,6 +36,9 @@ const DOME_SEATS: { id: string; at: CSSProperties }[] = [
 // the corner and steps out a little to speak. Moving between the two is also how a line is skipped
 // (Sidekick stops a line when the guardian leaves its seat). WAIT_SEAT has no line in the script.
 const WAIT_SEAT = "dome.wait";
+/** The station seat the flight lands on (museum line), and the line that follows it at once. */
+const ROOM_SEAT = "intro.museum";
+const RELIC_SEAT = "dome.relic";
 const WALK_SPOTS: { seats: string[]; at: CSSProperties }[] = [
   { seats: [WAIT_SEAT, "perch"], at: { left: "2%", top: "4%" } },
   { seats: ["dome.relic", "intro.door"], at: { left: "calc(2% + 9rem)", top: "max(4%, 5.5rem)" } },
@@ -54,7 +59,11 @@ function DomeJourney() {
   const sidekick = useSidekick();
   const { game, ready } = useGame();
   const resetGame = useGameStore((s) => s.reset);
+  // The relic pressed: the room wakes (shake, flicker), then the crack shows; the visitor searches for the
+  // door, and finding it turns the camera to it.
+  const [waking, setWaking] = useState(false);
   const [cracked, setCracked] = useState(false);
+  const [doorFound, setDoorFound] = useState(false);
   const [opening, setOpening] = useState(false);
   const [calm, setCalm] = useState(false);
   const [ended, setEnded] = useState(false); // the client demo ends here, after the door
@@ -85,8 +94,9 @@ function DomeJourney() {
     phaseAt,
   });
   // Once the flight has landed in the museum room, the visitor walks it.
-  // The crack does not stop the walk: the visitor walks to the door. Going through ends it.
-  const walking = !opening && flight.at === ROOM_STATION && flight.arrived;
+  // The crack does not stop the walk: the visitor searches for the door. Finding it ends the walk.
+  const landed = flight.at === ROOM_STATION && flight.arrived;
+  const walking = !opening && !doorFound && landed;
   const [atDoor, setAtDoor] = useState(false);
   const [walked, setWalked] = useState(false);
   // Walking works best with the phone on its side: upright, the room asks for it (nothing else changes,
@@ -97,41 +107,58 @@ function DomeJourney() {
   const progress = flight.progress;
   const room = inRoom(progress);
 
-  // The guardian while walking: the museum line plays as the intro lands; coming near the relic's case plays
-  // the relic line (once); after each line it goes back to its corner. While it speaks, walking is frozen.
+  // The guardian while walking: as the intro lands, the museum line plays and the relic line right after it
+  // (the visitor then searches the room); after that it goes back to its corner. While it speaks, walking is
+  // frozen.
   const [walkSeat, setWalkSeat] = useState<string | null>(null);
-  const relicHeard = useRef(false);
   const stationSeat = DOME_SEATS[flight.at].id;
   // From the landing in the room on (walking, then going through the door), the walking seats lead: going
   // back to a station seat here would replay a line, e.g. the door line on the end card.
-  const landed = flight.at === ROOM_STATION && flight.arrived;
   const seat = landed ? (walkSeat ?? stationSeat) : stationSeat;
-  const speaking = line.lineSeatId === seat && line.lineState === "speaking";
-  const frozen = walking && seat !== WAIT_SEAT && speaking;
-  const lineEnded = walking && seat !== WAIT_SEAT && line.lineSeatId === seat && line.lineState === "done";
+  // A line in the room (walking, or facing the found door).
+  const talking = landed && seat !== WAIT_SEAT && line.lineSeatId === seat && line.lineState === "speaking";
+  const frozen = walking && (talking || waking);
+  const lineEnded = landed && seat !== WAIT_SEAT && line.lineSeatId === seat && line.lineState === "done";
+  // After a walking line (ended or skipped): the museum line leads into the relic line, any other goes back
+  // to the corner.
+  const nextSeat = seat === ROOM_SEAT ? RELIC_SEAT : WAIT_SEAT;
   useEffect(() => {
     if (!lineEnded) return;
-    const id = window.setTimeout(() => setWalkSeat(WAIT_SEAT), 600);
+    const id = window.setTimeout(() => setWalkSeat(nextSeat), 600);
     return () => window.clearTimeout(id);
-  }, [lineEnded]);
-  const onNearRelic = useCallback((near: boolean) => {
-    if (!near || relicHeard.current) return;
-    relicHeard.current = true;
-    setWalkSeat("dome.relic");
-  }, []);
-  // The relic pressed: the crack opens and the guardian says the door line from its corner (walking is
-  // frozen meanwhile, like any line). The relic line is not played after this, even if it was never heard.
+  }, [lineEnded, nextSeat]);
+  // The relic pressed: any line stops, the room wakes (walking frozen), then the crack shows and the guardian
+  // tells the visitor to search for the door.
   const crack = useCallback(() => {
-    setCracked(true);
-    relicHeard.current = true;
-    setWalkSeat("intro.door");
+    setWaking(true);
+    setWalkSeat(WAIT_SEAT);
   }, []);
+  useEffect(() => {
+    if (!waking) return;
+    const id = window.setTimeout(() => {
+      setWaking(false);
+      setCracked(true);
+      setWalkSeat("dome.search");
+    }, calm ? WAKE_CALM_MS : WAKE_MS);
+    return () => window.clearTimeout(id);
+  }, [waking, calm]);
+  // Found: the visitor came near the door after the crack showed. The camera turns to it (seat_06) and the
+  // guardian says the door line.
+  const onNearDoor = useCallback(
+    (near: boolean) => {
+      setAtDoor(near);
+      if (!near || !cracked || doorFound) return;
+      setDoorFound(true);
+      setWalkSeat("intro.door");
+    },
+    [cracked, doorFound],
+  );
 
   // A tap on the guardian's words (or the guardian) skips: in the intro, to the next station; while
   // walking, it ends the line and walking goes on. The bubble ignores taps by default; html[data-dome-skip]
   // turns them on (app/globals.css) while there is something to skip.
   const introSkippable = !cracked && !walking && flight.arrived && flight.at < flight.last;
-  const skippable = introSkippable || frozen;
+  const skippable = introSkippable || talking;
   const { skip } = flight;
   useEffect(() => {
     if (!skippable) return;
@@ -139,7 +166,7 @@ function DomeJourney() {
     root.dataset.domeSkip = "";
     const onTap = (e: PointerEvent) => {
       if (!(e.target as Element | null)?.closest?.("[data-sidekick-bubble], [data-sidekick-mascot]")) return;
-      if (frozen) setWalkSeat(WAIT_SEAT);
+      if (talking) setWalkSeat(nextSeat);
       else skip();
     };
     document.addEventListener("pointerup", onTap);
@@ -147,7 +174,7 @@ function DomeJourney() {
       delete root.dataset.domeSkip;
       document.removeEventListener("pointerup", onTap);
     };
-  }, [skippable, frozen, skip]);
+  }, [skippable, talking, skip, nextSeat]);
   useEffect(() => {
     if (ready && game.started) sidekick.goTo(seat);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `sidekick` changes with its own state
@@ -168,13 +195,13 @@ function DomeJourney() {
         <LazyDomeScene
           progress={progress}
           relicActive={room}
+          waking={waking}
           cracked={cracked}
           opening={opening}
           calm={calm}
           walking={walking}
           frozen={frozen}
-          onNearRelic={onNearRelic}
-          onNearDoor={setAtDoor}
+          onNearDoor={onNearDoor}
           onWalked={() => setWalked(true)}
           onRelic={crack}
           onDoor={() => setOpening(true)}
@@ -208,7 +235,7 @@ function DomeJourney() {
             {touch ? "حرّك العصا عشان تتمشى، واسحب على اليمين عشان تبص حواليك" : "اتمشى بالأسهم أو W A S D، واسحب بالماوس عشان تبص حواليك"}
           </p>
         )}
-        {walking && !cracked && (
+        {walking && !cracked && !waking && (
           <>
             <p className="text-lg" data-relic-hint>
               اضغط على الأثر اللي بيلمع.
@@ -221,7 +248,7 @@ function DomeJourney() {
         )}
         {cracked && (
           <>
-            <p className="text-lg text-amber-200">{atDoor || !walking ? "ظهر شق في الحيطة…" : "ظهر شق في الحيطة… امشي ناحيته"}</p>
+            <p className="text-lg text-amber-200">{atDoor || !walking ? "ظهر شق في الحيطة…" : "ظهر شق في الحيطة… دوّر عليه"}</p>
             {/* Near the door (or once going through): the button; the door itself can also be tapped in the scene. */}
             {(atDoor || !walking) && (
               <button

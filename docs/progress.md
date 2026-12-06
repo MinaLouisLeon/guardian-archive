@@ -413,3 +413,14 @@ Updated at the end of every session. Newest session first.
   and a short-screen layout. Docs updated: docs/03 (screen 2 and controls; open question: do the memories walk too?)
   and docs/04 (M2 task 2 and a done criterion). Still to check on real phones: joystick + look with two thumbs, the
   notch, Android full screen, flight/walk speeds.
+- **Session 2026-12-06 (branch `feat/dome-reorder`): dome lines reordered, room wakes on the relic.** Vercel fix
+  first (PR #6, `fix/vercel-draco`): `/draco/*` was 404 on Vercel (gitignored, postinstall copy not deployed), so
+  the Draco scenes failed; `build` now runs `scripts/copy-draco.mjs`. Dome order (owner's choice): seat_01
+  `dome.descent`, seat_02 `dome.window`, seat_03 new `dome.enter`, seat_04 `intro.museum` then `dome.relic` back to
+  back (the near-relic trigger is gone). `intro.dome` is kept in the script with its recording but not played.
+  Relic press: walking frozen, the room wakes for 2.5 s (`src/components/scene/wake.ts`: camera shake fading out,
+  every light but the crack's and the relic's glow drops to 8% three times, ≤ 2 flashes a second, then fades back;
+  reduced motion: one slow dim over 1.5 s, no shake), then the crack shows and the guardian says new `dome.search`;
+  the first time the visitor comes near the door after that, walking stops, the camera turns to seat_06 and
+  `intro.door` plays. New lines recorded with the owner's custom voice (`dome.enter` 8.7 s, `dome.search` 8.2 s).
+  Browser: lines 1–6 in order (logged); the owner checked the shake, flicker, search line and door.

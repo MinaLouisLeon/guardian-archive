@@ -3,10 +3,11 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { Color, Euler, Light, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from "three";
+import { Color, Euler, HemisphereLight, Light, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from "three";
 import { CUT_SEGMENT, DOME_PATH, DOOR_SEAT, stationAt } from "./domePath";
 import { EYE, WALK_KEYS, inputFromKeys, look, nearDoor, nearRelic, step, type Room, type WalkPose } from "./walk";
 import { touchWalk } from "./touchInput";
+import { wakeLight, wakeShake } from "./wake";
 
 const SRC = "/scenes/dome.glb";
 const DRACO_PATH = "/draco/";
@@ -53,7 +54,9 @@ export type DomeSceneProps = {
   progress: number;
   /** The camera is in the room and the relic can be pressed. */
   relicActive: boolean;
-  /** The relic was pressed: the crack shows and the camera turns to the secret door. */
+  /** The relic was pressed: the room wakes (the camera shakes, the lights flicker) for WAKE_MS. */
+  waking?: boolean;
+  /** After the wake: the crack shows. Once walking stops (the visitor found the door), the camera turns to it. */
   cracked: boolean;
   /** The visitor goes through: the secret door swings open. */
   opening: boolean;
@@ -175,6 +178,7 @@ function DomeModel({
   opening,
   calm,
   walking,
+  waking = false,
   onWalked,
   frozen = false,
   onNearRelic,
@@ -201,8 +205,8 @@ function DomeModel({
     () => ({ cx: marks.secretDoor.x, cz: marks.relic.z, floor: marks.path[ROOM_SEAT].position.y - EYE }),
     [marks],
   );
-  // Walking goes on after the crack opens (the visitor walks to the door); it ends when the door opens, and the
-  // camera then turns to the door (seat_06) as before.
+  // Walking goes on after the crack opens (the visitor searches for the door); it ends when the visitor finds
+  // the door, and the camera then turns to it (seat_06).
   const walkOn = walking;
   const { heldRef, dragRef } = useWalkControls(walkOn);
   const walker = useRef<WalkPose | null>(null);
@@ -210,10 +214,15 @@ function DomeModel({
   const near = useRef(false);
   const nearTheDoor = useRef(false);
   const scratch = useMemo(() => ({ position: new Vector3(), quaternion: new Quaternion() }), []);
+  const hemi = useRef<HemisphereLight>(null);
+  // When the wake began (clock seconds), or null when the room is not waking.
+  const wakeStart = useRef<number | null>(null);
   const live = useRef<{
     crack: Object3D | null;
     crackDoor: Object3D | null;
     glows: Glow[];
+    /** Every light but the crack's and the relic's own glow: these flicker while the room wakes. */
+    lights: Glow[];
     door: Object3D | null;
     placed: boolean;
     inside: boolean;
@@ -221,6 +230,7 @@ function DomeModel({
     crack: null,
     crackDoor: null,
     glows: [],
+    lights: [],
     door: null,
     placed: false,
     inside: false,
@@ -234,7 +244,26 @@ function DomeModel({
       objs.crackDoor = state.scene.getObjectByName("secret_crack_door") ?? null;
       objs.door = state.scene.getObjectByName("secret_door") ?? null;
       objs.glows = crackGlows([objs.crack, objs.crackDoor]);
+      const own = new Set<object>();
+      for (const root of [objs.crack, objs.crackDoor]) root?.traverse((n) => own.add(n));
+      gltf.scene.traverse((node) => {
+        if (!(node instanceof Light) || own.has(node) || node.name === "relic_glow") return;
+        const base = node.intensity;
+        objs.lights.push({ set: (k) => (node.intensity = base * k) });
+      });
+      if (hemi.current) {
+        const h = hemi.current;
+        const base = h.intensity;
+        objs.lights.push({ set: (k) => (h.intensity = base * k) });
+      }
     }
+
+    // The room waking after the relic: flickering lights now, a shake on the camera below.
+    if (waking && wakeStart.current === null) wakeStart.current = state.clock.elapsedTime;
+    if (!waking) wakeStart.current = null;
+    const wakeT = wakeStart.current === null ? 0 : state.clock.elapsedTime - wakeStart.current;
+    const level = wakeLight(wakeT, calm);
+    for (const l of objs.lights) l.set(level);
 
     const cam = state.camera;
     if (walkOn) {
@@ -271,11 +300,13 @@ function DomeModel({
       }
       cam.position.set(p.x, room.floor + EYE, p.z);
       cam.quaternion.setFromEuler(new Euler(p.pitch, p.yaw, 0, "YXZ"));
+      const shake = wakeShake(wakeT, calm);
+      if (shake) cam.position.add(new Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2).multiplyScalar(shake));
       objs.inside = true;
       objs.placed = true;
     }
 
-    // Camera: along the path, or facing the secret door once the relic is pressed.
+    // Camera (when not walking): along the path, or facing the secret door once it is found.
     let target: Pose;
     let inside = true;
     if (cracked) target = marks.door;
@@ -322,9 +353,9 @@ function DomeModel({
         <fog attach="fog" args={[new Color(...extras.fog_color), extras.fog_near ?? 60, extras.fog_far ?? 380]} />
       )}
       {/* Stands in for Blender's night-sky world light, which glTF does not carry. */}
-      <hemisphereLight args={["#3a4766", "#0b0d12", 0.9]} />
+      <hemisphereLight ref={hemi} args={["#3a4766", "#0b0d12", 0.9]} />
       <primitive object={gltf.scene} />
-      {relicActive && !cracked && <HitTarget position={marks.relic} size={0.45} onPress={onRelic} />}
+      {relicActive && !cracked && !waking && <HitTarget position={marks.relic} size={0.45} onPress={onRelic} />}
       {cracked && !opening && <HitTarget position={marks.secretDoor} size={0.9} onPress={onDoor} />}
     </>
   );
