@@ -20,6 +20,12 @@ export type GameStore = {
   game: GameState;
   /** False on the server and until localStorage has been read: gate state-dependent UI on it. */
   hydrated: boolean;
+  /**
+   * Which journey this is on this page load: `start()` bumps it. Pages key their local state on it, because
+   * with `cacheComponents` Next keeps a page you leave alive (hidden, state intact) instead of unmounting it.
+   * Not saved: only `game` is persisted.
+   */
+  run: number;
   start: () => void;
   /** Call from a click handler when a memory is entered (seeds the card shuffle). */
   enter: () => void;
@@ -39,7 +45,8 @@ export function createGameStore(storage?: StateStorage) {
       (set) => ({
         game: createInitialState(),
         hydrated: false,
-        start: () => set((s) => ({ game: markStarted(s.game) })),
+        run: 0,
+        start: () => set((s) => ({ game: markStarted(s.game), run: s.run + 1 })),
         enter: () => set((s) => ({ game: enterMemory(s.game) })),
         submit: (result) => set((s) => ({ game: onResult(s.game, result) })),
         depart: () => set((s) => ({ game: depart(s.game) })),

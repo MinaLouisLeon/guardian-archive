@@ -1,15 +1,20 @@
 "use client";
 
-import { Suspense, useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { Color, Light, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from "three";
+import { Color, Euler, Light, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from "three";
 import { CUT_SEGMENT, DOME_PATH, DOOR_SEAT, stationAt } from "./domePath";
+import { EYE, WALK_KEYS, inputFromKeys, look, nearDoor, nearRelic, step, type Room, type WalkPose } from "./walk";
+import { touchWalk } from "./touchInput";
 
 const SRC = "/scenes/dome.glb";
 const DRACO_PATH = "/draco/";
 const DOOR_OPEN = (70 * Math.PI) / 180; // the secret door swings about its hinge (glTF +Y)
 const SNAP_DISTANCE = 20; // farther than this, jump instead of flying
+const CLICK_SLOP = 6; // px: a press that moved farther was a drag to look around, not a click
+/** The camera station inside the museum room (seat_04): where walking starts. */
+const ROOM_SEAT = 3;
 
 type Rgb = [number, number, number];
 type SceneExtras = { fog_color?: Rgb; fog_near?: number; fog_far?: number; background?: Rgb };
@@ -54,6 +59,16 @@ export type DomeSceneProps = {
   opening: boolean;
   /** Reduced motion: snap between stations and open the door at once. */
   calm: boolean;
+  /** The visitor walks the museum room (keys and drag to look) instead of the camera following `progress`. */
+  walking: boolean;
+  /** The visitor moved for the first time while walking (hides the controls hint). */
+  onWalked?: () => void;
+  /** Walking is paused (the guardian is speaking): keys, joystick and look do nothing. */
+  frozen?: boolean;
+  /** The visitor came near the relic's case, or walked away again. */
+  onNearRelic?: (near: boolean) => void;
+  /** The visitor came near the secret door, or walked away again. */
+  onNearDoor?: (near: boolean) => void;
   onRelic: () => void;
   onDoor: () => void;
 };
@@ -71,7 +86,7 @@ function HitTarget({ position, size, onPress }: { position: Vector3; size: numbe
       position={position}
       onClick={(e) => {
         e.stopPropagation();
-        onPress();
+        if (e.delta <= CLICK_SLOP) onPress();
       }}
       onPointerOver={() => (document.body.style.cursor = "pointer")}
       onPointerOut={() => (document.body.style.cursor = "")}
@@ -82,7 +97,91 @@ function HitTarget({ position, size, onPress }: { position: Vector3; size: numbe
   );
 }
 
-function DomeModel({ progress, relicActive, cracked, opening, calm, onRelic, onDoor }: DomeSceneProps) {
+/**
+ * Keys held and mouse/finger drag while walking. Read every frame by the scene; nothing re-renders.
+ * Walk keys stop their default action (scrolling, moving focus) only while walking. The grab cursor and
+ * `touch-action: none` are set on the page's scene wrapper (DomeScreen).
+ */
+function useWalkControls(enabled: boolean) {
+  const gl = useThree((s) => s.gl);
+  const held = useRef(new Set<string>());
+  const drag = useRef({ dx: 0, dy: 0 });
+
+  useEffect(() => {
+    const keys = held.current;
+    if (!enabled) {
+      keys.clear();
+      return;
+    }
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName));
+    const down = (e: KeyboardEvent) => {
+      if (!WALK_KEYS.has(e.code) || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      keys.add(e.code);
+      e.preventDefault();
+    };
+    const up = (e: KeyboardEvent) => keys.delete(e.code);
+    const clear = () => keys.clear();
+    const canvas = gl.domElement;
+    let pointer: number | null = null;
+    let last = { x: 0, y: 0 };
+    const press = (e: PointerEvent) => {
+      if (pointer !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
+      // A finger on the left half belongs to the joystick: only the right half looks around.
+      if (e.pointerType === "touch" && e.clientX < window.innerWidth / 2) return;
+      pointer = e.pointerId;
+      last = { x: e.clientX, y: e.clientY };
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // a pointer the browser no longer knows: keep going without capture
+      }
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== pointer) return;
+      // Position differences, not `movementX`: touch pointers do not report it everywhere.
+      drag.current.dx += e.clientX - last.x;
+      drag.current.dy += e.clientY - last.y;
+      last = { x: e.clientX, y: e.clientY };
+    };
+    const release = (e: PointerEvent) => {
+      if (e.pointerId === pointer) pointer = null;
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    canvas.addEventListener("pointerdown", press);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
+    return () => {
+      keys.clear();
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+      canvas.removeEventListener("pointerdown", press);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", release);
+      canvas.removeEventListener("pointercancel", release);
+    };
+  }, [enabled, gl]);
+
+  return { heldRef: held, dragRef: drag };
+}
+
+function DomeModel({
+  progress,
+  relicActive,
+  cracked,
+  opening,
+  calm,
+  walking,
+  onWalked,
+  frozen = false,
+  onNearRelic,
+  onNearDoor,
+  onRelic,
+  onDoor,
+}: DomeSceneProps) {
   const gltf = useGLTF(SRC, DRACO_PATH);
   const extras = gltf.scene.userData as SceneExtras;
 
@@ -96,6 +195,20 @@ function DomeModel({ progress, relicActive, cracked, opening, calm, onRelic, onD
     }),
     [gltf],
   );
+  // The room's centre on the floor: the secret door sits on its X (dome.py: the door is centred on +Y), the
+  // relic on its Z (its case is at 0°, on +X). Eye height above the floor is the room seat's height.
+  const room = useMemo<Room & { floor: number }>(
+    () => ({ cx: marks.secretDoor.x, cz: marks.relic.z, floor: marks.path[ROOM_SEAT].position.y - EYE }),
+    [marks],
+  );
+  // Walking goes on after the crack opens (the visitor walks to the door); it ends when the door opens, and the
+  // camera then turns to the door (seat_06) as before.
+  const walkOn = walking;
+  const { heldRef, dragRef } = useWalkControls(walkOn);
+  const walker = useRef<WalkPose | null>(null);
+  const walked = useRef(false);
+  const near = useRef(false);
+  const nearTheDoor = useRef(false);
   const scratch = useMemo(() => ({ position: new Vector3(), quaternion: new Quaternion() }), []);
   const live = useRef<{
     crack: Object3D | null;
@@ -123,6 +236,45 @@ function DomeModel({ progress, relicActive, cracked, opening, calm, onRelic, onD
       objs.glows = crackGlows([objs.crack, objs.crackDoor]);
     }
 
+    const cam = state.camera;
+    if (walkOn) {
+      // Walking starts where the intro left the camera: the room seat, looking the same way.
+      if (!walker.current) {
+        const view = new Euler().setFromQuaternion(marks.path[ROOM_SEAT].quaternion, "YXZ");
+        const at = marks.path[ROOM_SEAT].position;
+        walker.current = { x: at.x, z: at.z, yaw: view.y, pitch: view.x };
+      }
+      const d = dragRef.current;
+      // Frozen while the guardian speaks: drags made meanwhile are dropped, not saved up for later.
+      let p = frozen ? walker.current : look(walker.current, d.dx, d.dy);
+      d.dx = 0;
+      d.dy = 0;
+      const keys = inputFromKeys(heldRef.current);
+      const input = frozen
+        ? { forward: 0, strafe: 0, turn: 0 }
+        : { forward: keys.forward + touchWalk.forward, strafe: keys.strafe + touchWalk.strafe, turn: keys.turn };
+      p = step(room, p, input, Math.min(dt, 0.1));
+      if (!walked.current && (input.forward || input.strafe || input.turn)) {
+        walked.current = true;
+        onWalked?.();
+      }
+      walker.current = p;
+      const isNear = nearRelic(room, p.x, p.z);
+      if (isNear !== near.current) {
+        near.current = isNear;
+        onNearRelic?.(isNear);
+      }
+      const isNearDoor = nearDoor(room, p.x, p.z);
+      if (isNearDoor !== nearTheDoor.current) {
+        nearTheDoor.current = isNearDoor;
+        onNearDoor?.(isNearDoor);
+      }
+      cam.position.set(p.x, room.floor + EYE, p.z);
+      cam.quaternion.setFromEuler(new Euler(p.pitch, p.yaw, 0, "YXZ"));
+      objs.inside = true;
+      objs.placed = true;
+    }
+
     // Camera: along the path, or facing the secret door once the relic is pressed.
     let target: Pose;
     let inside = true;
@@ -136,11 +288,12 @@ function DomeModel({ progress, relicActive, cracked, opening, calm, onRelic, onD
       scratch.quaternion.copy(a.quaternion).slerp(b.quaternion, s.t);
       target = scratch;
     }
-    const cam = state.camera;
     // Crossing the dome's wall (either way) is a jump, never a flight through the stone.
     const crossed = inside !== objs.inside;
     objs.inside = inside;
-    if (!objs.placed || calm || crossed || cam.position.distanceTo(target.position) > SNAP_DISTANCE) {
+    if (walkOn) {
+      // The walker placed the camera above.
+    } else if (!objs.placed || calm || crossed || cam.position.distanceTo(target.position) > SNAP_DISTANCE) {
       cam.position.copy(target.position);
       cam.quaternion.copy(target.quaternion);
       objs.placed = true;

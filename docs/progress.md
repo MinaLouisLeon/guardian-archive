@@ -301,3 +301,115 @@ Updated at the end of every session. Newest session first.
 - **Start again clears progress:** the demo's end card «ابدأ من الأول» calls the game store's `reset()` (fresh state,
   saved over `guardian-archive:game` in localStorage) before going to `/`. Browser: after the end card, started
   false, no visits, «ادخل» shown.
+- **Fix: «ابدأ من الأول» → «ادخل» jumped to the end of the demo.** Cause: `cacheComponents: true` makes Next keep a
+  page you leave alive (hidden, React state intact), so the dome page still had the door open and the end card
+  showing. Clearing the saved game could not reset that. The store now has a `run` counter (in memory only, not saved)
+  that `start()` bumps, and `DomeScreen` keys the dome page on it, so each «ادخل» rebuilds the page from the top.
+  Browser: end card → «ابدأ من الأول» → «ادخل» now opens the dome at the top (scroll hint, no crack, no end card);
+  with the fix removed, the bug came back (end card and crack shown). Any later page with its own local state
+  needs the same key.
+- **Voice loads before «ادخل».** The voice manifest is now bundled into the app (`src/components/guardian/voice.ts`
+  imports `public/sidekick/voice/ar/manifest.json`; `pnpm voice:build` updates it, picked up on the next build), so
+  nothing is fetched between the tap and the first line. The start page downloads all six MP3s while the sentence
+  types; «ادخل» appears when they have arrived (or after 8 s on a slow network, with «بنجهّز صوت الحارس…» meanwhile).
+  `next.config.ts` serves `/sidekick/voice/**.mp3` as `immutable` (the names are hashes of the audio, so a new
+  recording gets a new name). The dome scene download was left as it was (owner's choice).
+  Browser: the six MP3s download on the start page before any tap; header `public, max-age=31536000, immutable`; on a
+  second visit all six come from the browser cache (0 bytes); when the first line plays, its MP3 comes from the cache
+  (0 bytes) and `play()` succeeds. Not measured: the time from the tap to the first line. The automated Chrome
+  window runs at ~2 frames per second, and Sidekick plays a seat's line only after the guardian lands, so the
+  flight there takes far longer than the ~2 s it takes on a real device. To check on a real phone.
+- **Mobile audit (390×844 and 360×800, upright):** the guardian's bubble sits as a bar at the bottom and covers the
+  scroll hint, the relic hint and «المس الأثر»; the guardian covers «ظهر شق في الحيطة…»; the Sidekick controls
+  cover part of «ادخل الغرفة السرية» at 360px; upright, the camera cuts off the crack and the door; the guardian
+  (120px) is a third of the width. Start page and end card read well.
+- **Design change agreed with the owner:** the dome becomes a short automatic intro flight (sky → dome → window,
+  waiting for each line), then free first-person walking in the museum room: arrow keys / WASD + mouse drag on
+  desktop, joystick (left) + drag to look (right) on phones; walking freezes while the guardian speaks, a tap on the
+  bubble skips; landscape is the recommended phone orientation. To record in docs/03 and docs/04.
+- **Landscape hint on the start page:** on a touch phone held upright (`usePortraitPhone`), after the sentence types:
+  a turning-phone icon and «التجربة أحسن والموبايل بالعرض… لف الموبايل»; it disappears when the phone turns. Only a
+  hint: «ادخل» works in both orientations. «ادخل» also asks for full screen on touch devices (Android; iPhone Safari
+  has none). Phones on their side (height ≤ 500px): tighter start page and the guardian at 120px. Browser: upright
+  frame shows the hint (touch simulated by overriding matchMedia), the 844×390 frame fits without scrolling.
+- **Step A: the dome intro flies itself (no scroll).** `useIntroFlight` (src/components/screens/useIntroFlight.ts)
+  replaces the scroll: the camera rests at each station until the guardian's line there is `done` (Sidekick
+  `lineState` for that seat), waits 0.7 s, then flies 3.2 s (eased) to the next; if a line never starts it moves on
+  after 15 s; it stops at the relic. The scene is unchanged: `progress` still drives it, and the cut into the room
+  still fades. A tap on the guardian's bubble (or the guardian) skips to the next station; Sidekick has no skip
+  call, so leaving the seat stops the line. `html[data-dome-skip]` makes the bubble tappable while there is a next
+  station; hint «المس كلام الحارس عشان تكمّل». The relic hint and «المس الأثر» now show only at the relic station.
+  Reduced motion: no flights, the camera jumps. Browser: the page no longer scrolls; lines 1–3 played and the camera
+  flew on after each (12 s, 26 s, …); a real tap on the bubble flew on at once; a tap mid-line (museum) stopped the
+  line and flew to the relic, whose line then played; relic → crack → door → end card → «ابدأ من الأول» → «ادخل»
+  starts again at the first station; no console errors.
+- **Step B: walking in the museum room (desktop).** The intro flight now ends at the room seat (`seat_04`,
+  `stopAt` in `useIntroFlight`); from there the visitor walks in first person at 1.6 m: ↑/↓ or W/S walk, ←/→
+  turn, A/D step sideways, mouse drag looks around (pitch limited to ±60°). `src/components/scene/walk.ts` (pure,
+  tested): the round wall (ROOM_R 7.6) and the six cases (1.6×0.8 at 4.6 m, every 60°) block the way, 0.35 m body;
+  the sizes mirror blender/scenes/dome.py — change them together. The room centre is read from the GLB (x of
+  `hotspot_secret_door`, z of `hotspot_relic`), the floor from `seat_04` − 1.6, so no Blender change. A press on the
+  relic that moved more than 6 px is a drag, not a click. Hint «اتمشى بالأسهم أو W A S D، واسحب بالماوس…» until
+  the first move. The relic (click or «المس الأثر») still opens the crack and turns the camera to the door; walking
+  stops there. The relic station (`seat_05`) is no longer flown to. Browser: walked forward, turned, walked into the
+  wall (stopped at the inside plaster), dragged to look, crack → door, keys ignored after the crack; no console
+  errors.
+- **Step C: landscape prompt before walking.** When the intro lands in the museum room and a touch phone is held
+  upright (`usePortraitPhone`), `DomeScreen` shows a full-screen overlay (turning-phone icon, «لف الموبايل بالعرض
+  عشان تتمشى في القبة»); it goes by itself when the phone is turned and comes back if it is turned upright again. The
+  intro flight before the room works in both orientations; computers and tablets never see it. The guardian and
+  its bubble stay above the overlay (Sidekick's layer), so its line keeps playing. `RotatePhoneIcon` is now shared
+  with the start page. Browser (touch simulated by overriding matchMedia, iframes 390×844 and 844×390): upright
+  shows the overlay, sideways does not; resizing the upright frame to landscape removed it and back to upright
+  brought it back; no console errors. The walking hint still names the keyboard: the phone version comes with the
+  joystick (step D).
+- **Step D: phone controls.** On touch screens (`pointer: coarse`), while walking and not upright, `WalkStick`
+  shows a joystick at the bottom left (144px, thumb travel 56px, safe-area insets; the sound/guardian controls are
+  bottom right in RTL). `stickInput` (walk.ts, tested): 15% dead zone, speed eases from 0 to the keyboard speed at the
+  rim, past the rim is clamped, diagonals are not faster; the push goes through the module value `touchWalk`
+  (touchInput.ts) that the scene reads each frame, added to the keys. Look: a drag on the right half of the screen
+  (a finger on the left half is the stick's, ignored by the canvas); it now uses position differences, not
+  `movementX` (touch pointers do not report it everywhere). The bottom bar is `pointer-events-none` except its
+  buttons, so a look-drag works in the bottom right too. `app/layout.tsx` exports `viewport = { viewportFit:
+  "cover" }` so env(safe-area-inset-*) works on phones with a notch. Hint on touch: «حرّك العصا عشان تتمشى، واسحب على
+  اليمين عشان تبص حواليك». Browser (844×390 frame, touch simulated by overriding matchMedia and synthetic touch pointer
+  events): stick shown bottom left, hint switched, pushing the stick up walked forward, release snaps the thumb back
+  and stops the walk (no drift), a right-half drag turned the view (+20 pixel change), a left-half drag did nothing;
+  no console errors. Not tested: a real finger, multi-touch (stick and look at once), the notch.
+- **Step E: the guardian speaks by place.** While walking, the guardian keeps to the top-left corner: it waits at
+  `dome.wait` (a spot with no line, also the perch) and steps out to `dome.relic` (9rem to the right) to speak. The
+  museum line still plays as the intro lands (at its station spot); once a line is `done` it goes back to the
+  corner after 0.6 s. Coming within 2.2 m of the relic's case (`nearRelic` in walk.ts, tested) plays the relic line,
+  once per journey. While a walking line is `speaking`, walking is frozen (`frozen` prop: keys, joystick and look do
+  nothing; drags made meanwhile are dropped; the joystick dims), the hint «المس كلام الحارس عشان تكمّل» shows, and a
+  tap on the bubble sends the guardian to `dome.wait`, which stops the line (Sidekick stops a line when the guardian
+  leaves its seat). The old relic station spot is gone. Browser: during the museum line W did nothing; a bubble
+  tap → `dome.wait`, then W walked; walking at the relic played its line after 2.8 s, frozen meanwhile, back to the
+  corner after it; walking away and back did not replay it; no console errors.
+- **Step F: relic → crack → door, on foot.** Pressing the relic (in the scene or «المس الأثر») opens the crack but
+  no longer moves the camera: walking goes on, and ends only when the door opens (then the camera turns to
+  `seat_06` as before, and the end card follows). The door line (`intro.door`) plays from the guardian's corner
+  speaking spot, walking frozen meanwhile, skippable; the relic line is not played after the crack. «ادخل الغرفة
+  السرية» shows only within 2.2 m of the secret door (`nearDoor` in walk.ts, tested: walking straight at the door
+  stops inside the zone); farther away the text says «ظهر شق في الحيطة… امشي ناحيته». The door can also be
+  tapped in the scene. Once the intro has landed in the room, the walking seats lead the guardian (fix: going
+  back to the station seats after the door opened replayed the door line on the end card). Browser: crack → door
+  line from the corner, frozen, skipped; no door button far away; walked to the door, button after 7.3 s; tapping
+  the door in the scene and the button both reach the end card; the guardian stays quiet there; no console errors.
+- **Step G: mobile cleanup (phones on their side).** Audit at 844×390 (iPhone) and 800×360 (Android): the intro was
+  fine; in the room at 360px the guardian's bubble had no room above the guardian, dropped below and covered the
+  skip hint, the relic hint and the joystick. Short screens (height ≤ 500px) now get: guardian 96px (GuardianSpot
+  `size-24` to match), a wider bubble (440px) with 0.875rem text so a line takes two rows, the museum spot at
+  `max(20%, 6.5rem)` and the speaking corner spot at `max(4%, 5.5rem)` (room for the bubble above; on desktop the
+  speaking spot moved from 4% to 88px), the joystick 112px with its thumb travel scaled to its width (`TRAVEL`
+  0.39), and a tighter bottom bar. Browser (both sizes, touch simulated): museum line, relic line, door line, door
+  button and end card — the bubble sits above the guardian every time, nothing covers the hints, buttons, joystick
+  or controls; no console errors. Left as is: at the relic the bottom hints sit over the lower part of its case
+  (they do not take taps; the button is there too).
+- **Session summary (2026-12-06, branch `fix/demo-restart`, uncommitted):** restart bug fixed (`run` key); voice
+  preloaded on the start page and cached as immutable; landscape hint on the start page; the dome became an
+  automatic intro flight plus free walking in the museum room (keys/mouse, joystick/drag), with the guardian
+  speaking by place, walking frozen while it speaks, the crack and door on foot, a landscape prompt before walking,
+  and a short-screen layout. Docs updated: docs/03 (screen 2 and controls; open question: do the memories walk too?)
+  and docs/04 (M2 task 2 and a done criterion). Still to check on real phones: joystick + look with two thumbs, the
+  notch, Android full screen, flight/walk speeds.

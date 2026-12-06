@@ -32,6 +32,36 @@ body {
   }
 }
 
+/* The dome intro: a tap on the guardian's words skips to the next station (DomeScreen sets the flag). */
+html[data-dome-skip] [data-sidekick-bubble] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* A phone on its side is short (~360-430px): a smaller guardian (GuardianSpot matches it with size-24), and a
+   wider bubble with smaller text, so a line takes two rows and fits above the guardian instead of dropping
+   over the hints and the joystick below. */
+@media (max-height: 500px) {
+  [data-sidekick-root],
+  [data-sidekick-seat],
+  [data-sidekick-floating] {
+    --sidekick-size: 96px;
+    --sidekick-bubble-max-width: 440px;
+    --sidekick-bubble-padding: 0.5em 0.85em;
+  }
+  [data-sidekick-bubble] {
+    font-size: 0.875rem;
+  }
+}
+
+/* The start page's "turn your phone" icon: upright, turns to its side, holds, comes back. */
+@keyframes rotate-phone {
+  0%, 20% { transform: rotate(0deg); }
+  45%, 75% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+.rotate-phone { animation: rotate-phone 2.4s ease-in-out infinite; }
+
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -39,4 +69,5 @@ body {
 .fade-in { animation: fade-in 400ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .fade-in { animation: none; }
+  .rotate-phone { animation: none; transform: rotate(-90deg); }
 }

@@ -62,3 +62,17 @@ describe("game store persistence", () => {
     expect(reopened.getState().game.visitOrder).toEqual([]);
   });
 });
+
+describe("journey run", () => {
+  it("each start begins a new run, and the run is not saved", async () => {
+    const storage = memoryStorage();
+    const store = createGameStore(storage);
+    await hydrateGameStore(store);
+    expect(store.getState().run).toBe(0);
+    store.getState().start();
+    store.getState().reset();
+    store.getState().start();
+    expect(store.getState().run).toBe(2);
+    expect(storage.data[STORAGE_KEY]).not.toContain("run");
+  });
+});

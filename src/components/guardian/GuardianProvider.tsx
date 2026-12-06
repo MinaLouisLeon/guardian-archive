@@ -9,6 +9,7 @@ import { createConditions } from "@/engine/conditions";
 import { hydrateGameStore, useGameStore } from "@/engine/store";
 import { labelsAr } from "@/components/sidekick/labels.ar";
 import { guardianAvatar } from "./avatar";
+import { VOICE } from "./voice";
 
 /**
  * How the guardian travels between seats: a critically damped spring. Sidekick's default (stiffness 170)
@@ -16,13 +17,6 @@ import { guardianAvatar } from "./avatar";
  * Lower is slower. (Forwarded to the engine by patches/@mihawk-solutions__sidekick-react@1.2.0.patch.)
  */
 const TRAVEL = { stiffness: 14 } as const;
-
-/**
- * The guardian's voice: MP3s and word timings built by `pnpm voice:build` from the recordings made with
- * the owner's custom ElevenLabs voice. A URL, so it is fetched only once the visitor turns the voice on
- * («ادخل» does). Lines without a recording play as text.
- */
-const VOICE = "/sidekick/voice/ar/manifest.json";
 
 /**
  * One guardian for the whole app, mounted in the root layout so it lives through navigation.
