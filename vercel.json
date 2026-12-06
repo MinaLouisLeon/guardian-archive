@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "printf '//npm.pkg.github.com/:_authToken=%s\\n' \"$GITHUB_PACKAGES_TOKEN\" >> ~/.npmrc && pnpm install --frozen-lockfile"
+}
