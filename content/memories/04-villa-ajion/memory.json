@@ -1,0 +1,45 @@
+{
+  "id": 4,
+  "slug": "villa-ajion",
+  "title": "فيلا أجيون",
+  "kind": "place",
+  "scene": null,
+  "stations": [
+    {
+      "seat": "seat_01",
+      "line": "m04.station.1",
+      "caption": "[نص مؤقت] فيلا أجيون، المحطة الأولى."
+    },
+    {
+      "seat": "seat_02",
+      "line": "m04.station.2",
+      "caption": "[نص مؤقت] فيلا أجيون، المحطة التانية."
+    },
+    {
+      "seat": "seat_03",
+      "line": "m04.station.3",
+      "caption": "[نص مؤقت] فيلا أجيون، المحطة التالتة."
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "hotspot_1",
+      "station": 2,
+      "text": "[نص مؤقت] معلومة قصيرة عن فيلا أجيون."
+    }
+  ],
+  "choices": [
+    {
+      "id": "a",
+      "label": "ارسم الفيلا"
+    },
+    {
+      "id": "b",
+      "label": "اسأل مين صممها"
+    },
+    {
+      "id": "c",
+      "label": "مجرد مبنى قديم"
+    }
+  ]
+}

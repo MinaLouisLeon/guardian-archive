@@ -1,0 +1,45 @@
+{
+  "id": 9,
+  "slug": "cavafy",
+  "title": "كفافيس",
+  "kind": "person",
+  "scene": null,
+  "stations": [
+    {
+      "seat": "seat_01",
+      "line": "m09.station.1",
+      "caption": "[نص مؤقت] كفافيس، المحطة الأولى."
+    },
+    {
+      "seat": "seat_02",
+      "line": "m09.station.2",
+      "caption": "[نص مؤقت] كفافيس، المحطة التانية."
+    },
+    {
+      "seat": "seat_03",
+      "line": "m09.station.3",
+      "caption": "[نص مؤقت] كفافيس، المحطة التالتة."
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "hotspot_1",
+      "station": 2,
+      "text": "[نص مؤقت] معلومة قصيرة عن كفافيس."
+    }
+  ],
+  "choices": [
+    {
+      "id": "a",
+      "label": "اقعد معاه في البلكونة"
+    },
+    {
+      "id": "b",
+      "label": "اكتب اسمه عندك"
+    },
+    {
+      "id": "c",
+      "label": "شاعر أجنبي، مالناش دعوة"
+    }
+  ]
+}

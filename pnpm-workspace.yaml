@@ -1,0 +1,5 @@
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+patchedDependencies:
+  '@mihawk-solutions/sidekick-react@1.2.0': patches/@mihawk-solutions__sidekick-react@1.2.0.patch

@@ -1,0 +1,45 @@
+{
+  "id": 8,
+  "slug": "sayed-darwish",
+  "title": "سيد درويش",
+  "kind": "person",
+  "scene": null,
+  "stations": [
+    {
+      "seat": "seat_01",
+      "line": "m08.station.1",
+      "caption": "[نص مؤقت] سيد درويش، المحطة الأولى."
+    },
+    {
+      "seat": "seat_02",
+      "line": "m08.station.2",
+      "caption": "[نص مؤقت] سيد درويش، المحطة التانية."
+    },
+    {
+      "seat": "seat_03",
+      "line": "m08.station.3",
+      "caption": "[نص مؤقت] سيد درويش، المحطة التالتة."
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "hotspot_1",
+      "station": 2,
+      "text": "[نص مؤقت] معلومة قصيرة عن سيد درويش."
+    }
+  ],
+  "choices": [
+    {
+      "id": "a",
+      "label": "اتبع اللحن"
+    },
+    {
+      "id": "b",
+      "label": "خد النوتة"
+    },
+    {
+      "id": "c",
+      "label": "اقفل ودانك"
+    }
+  ]
+}
